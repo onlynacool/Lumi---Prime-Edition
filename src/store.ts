@@ -1,13 +1,4 @@
-import { LumiSong } from './types';
-
-export interface Playlist {
-  id: string;
-  name: string;
-  folderUri: string;
-  cover: string | null; // user-uploaded cover, data:image base64
-  createdAt: number;
-  type?: 'local' | 'drive';
-}
+import type { LumiSong, Playlist } from './types';
 
 const PLAYLISTS_KEY = 'lumi_playlists_v1';
 const SESSION_KEY = 'lumi_last_session_v1';

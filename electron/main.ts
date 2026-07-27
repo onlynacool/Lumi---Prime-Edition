@@ -8,7 +8,7 @@ const store = new Store({ name: 'lumi-data' });
 
 // ---------- Windows application identity + thumbnail media controls ----------
 if (process.platform === 'win32') {
-  app.setAppUserModelId('com.nacsa.lumi');
+  app.setAppUserModelId('com.lumi.player');
 }
 app.setName('Lumi');
 
@@ -99,6 +99,10 @@ function registerLumiFileProtocol() {
 }
 
 app.whenReady().then(() => {
+  if (process.platform === 'win32') {
+    app.setAppUserModelId('com.lumi.player');
+  }
+  app.setName('Lumi');
   registerLumiFileProtocol();
   createWindow();
 });

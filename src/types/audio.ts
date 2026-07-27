@@ -84,4 +84,3 @@ export interface LumiAudioPlugin {
   ): Promise<{ remove: () => void }>;
 }
 
-export { LumiAudio } from './lumiAudioWeb';

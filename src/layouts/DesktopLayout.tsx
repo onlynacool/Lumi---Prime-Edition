@@ -1,55 +1,19 @@
-import React, { memo, type ReactNode } from "react";
+import type { ReactNode } from 'react';
 
-export interface DesktopLayoutProps {
+type Props = {
   children: ReactNode;
-
-  /**
-   * Persistent player rendered at the bottom of the desktop window.
-   * Normally this will be <MiniPlayer />.
-   */
+  overlays?: ReactNode;
   player?: ReactNode;
-
-  /**
-   * Overlay content such as QueueSidebar.
-   */
-  overlay?: ReactNode;
-
-  /**
-   * Optional floating/global UI such as CatPet.
-   */
   floating?: ReactNode;
+};
 
-  className?: string;
-  contentClassName?: string;
-}
-
-function DesktopLayout({
-  children,
-  player,
-  overlay,
-  floating,
-  className = "",
-  contentClassName = "",
-}: DesktopLayoutProps) {
+export default function DesktopLayout({ children, overlays, player, floating }: Props) {
   return (
-    <div className={`lumi-desktop-shell ${className}`}>
-      <main
-        className={`lumi-desktop-main ${contentClassName}`}
-      >
-        {children}
-      </main>
-
-      {player && (
-        <div className="lumi-desktop-player-slot">
-          {player}
-        </div>
-      )}
-
-      {overlay}
-
+    <div className="fixed inset-0 bg-black text-white flex flex-col font-sans overflow-hidden">
+      <div className="flex-1 relative overflow-hidden">{children}</div>
+      {overlays}
+      {player}
       {floating}
     </div>
   );
 }
-
-export default memo(DesktopLayout);
