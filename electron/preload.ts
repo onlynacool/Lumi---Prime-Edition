@@ -24,6 +24,18 @@ contextBridge.exposeInMainWorld('lumiAPI', {
   },
 });
 
+contextBridge.exposeInMainWorld("electronWindow", {
+
+    minimize: () =>
+        ipcRenderer.invoke("window:minimize"),
+
+    maximize: () =>
+        ipcRenderer.invoke("window:maximize"),
+
+    close: () =>
+        ipcRenderer.invoke("window:close"),
+
+});
 
 // Report the real HTML media state so the taskbar button changes Play <-> Pause.
 window.addEventListener('DOMContentLoaded', () => {

@@ -38,7 +38,7 @@ function QueueSidebar({
 
   return (
     <div
-      className={`fixed top-0 right-0 bottom-0 w-[390px] max-w-[92vw] bg-[#080808]/98 z-[60] shadow-[-24px_0_80px_rgba(0,0,0,0.55)] transition-transform duration-500 ease-out border-l border-white/5 backdrop-blur-xl ${
+      className={`absolute top-[42px] right-0 bottom-0 w-[390px] max-w-[92vw] bg-[#080808]/98 z-[60] shadow-[-24px_0_80px_rgba(0,0,0,0.55)] transition-transform duration-500 ease-out border-l border-white/5 backdrop-blur-xl ${
         isQueueOpen ? 'translate-x-0' : 'translate-x-full'
       }`}
     >

@@ -64,8 +64,12 @@ export default function PlaylistView({
   onSortChange,
 }: Props) {
   return (
-    <div className="absolute inset-0 flex flex-col overflow-hidden animate-in slide-in-from-right duration-300">
-      <div className={`fixed top-0 left-0 right-0 z-30 transition-all duration-300 px-6 pt-10 pb-4 flex items-center gap-3 ${playlistScroll > 150 ? 'bg-zinc-950/90 backdrop-blur-xl border-b border-white/5' : 'bg-transparent'}`}>
+    <div className="relative flex h-full flex-col overflow-hidden animate-in slide-in-from-right duration-300">
+      <div className={`sticky top-0 z-30 transition-all duration-300 px-6 pt-4 pb-4 flex items-center gap-3 ${
+        playlistScroll > 150
+            ? "bg-zinc-950/90 backdrop-blur-xl" // Removed border-b for seamless stacking
+            : "bg-transparent"
+      }`}>
         <button onClick={onBack} className="p-2 -ml-2 text-zinc-400 hover:text-white transition-colors flex-shrink-0" title="Back to Library">
           <ChevronLeft size={28} />
         </button>
@@ -115,7 +119,12 @@ export default function PlaylistView({
           </div>
         </div>
 
-        <div className={`sticky top-[88px] z-20 px-6 py-4 flex items-center gap-4 transition-colors duration-300 ${playlistScroll > 320 ? 'bg-zinc-950/95 backdrop-blur-md border-b border-white/5' : 'bg-transparent'}`}>
+        {/* Updated top-0 to connect seamlessly with Header 1 and added border-t for separator */}
+        <div className={`sticky top-0 z-20 px-6 py-4 flex items-center gap-4 transition-all duration-300 ${
+            playlistScroll > 320 
+              ? 'bg-zinc-950/90 backdrop-blur-xl border-t border-white/10 border-b border-white/5 shadow-2xl' 
+              : 'bg-transparent border-t border-transparent border-b border-transparent'
+          }`}>
           <button onClick={() => sortedSongs.length > 0 && onPlaySong(sortedSongs, 0)} className={`w-14 h-14 ${brandBg} rounded-full flex items-center justify-center hover:scale-105 transition-transform shadow-xl active:scale-95`}>
             <Play size={30} className="text-black ml-1" fill="currentColor" />
           </button>

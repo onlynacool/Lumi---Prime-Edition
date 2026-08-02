@@ -1,19 +1,40 @@
-import type { ReactNode } from 'react';
+import type { ReactNode } from "react";
+import TitleBar from "../components/window/TitleBar";
 
 type Props = {
   children: ReactNode;
   overlays?: ReactNode;
   player?: ReactNode;
   floating?: ReactNode;
+  showTitleBar?: boolean;
 };
 
-export default function DesktopLayout({ children, overlays, player, floating }: Props) {
+export default function DesktopLayout({
+  children,
+  overlays,
+  player,
+  floating,
+  showTitleBar = true,
+}: Props) {
   return (
-    <div className="fixed inset-0 bg-black text-white flex flex-col font-sans overflow-hidden">
-      <div className="flex-1 relative overflow-hidden">{children}</div>
+    <div className="lumi-desktop-shell">
+
+      {showTitleBar && <TitleBar />}
+
+      <div className="lumi-desktop-main">
+        {children}
+      </div>
+
+      {player && (
+        <div className="lumi-desktop-player-slot">
+          {player}
+        </div>
+      )}
+
       {overlays}
-      {player}
+
       {floating}
+
     </div>
   );
 }

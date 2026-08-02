@@ -36,10 +36,11 @@ export default function HomeView({
   return (
     <main className="absolute inset-0 overflow-y-auto scroll-smooth touch-pan-y p-6 pt-12 pb-32">
       <div className="flex items-center gap-3 mb-8">
-        <img src="./logo.png" alt="Lumi" className="w-14 h-14 rounded-2xl object-cover shadow-lg" />
+        <img src="./logo.png" alt="Lumi" className="w-20 h-20 rounded-2xl object-cover shadow-lg" />
         <div>
           <h1 className="text-4xl font-black leading-tight">Lumi</h1>
-          <p className="text-zinc-400 text-sm font-medium">Your Music Companion.</p>
+          <h5 className="text-zinc-400 text-sm font-medium">Your Music Companion.</h5>
+          <p className="text-zinc-800 text-sm font-medium">Prime Edition || by Lukan D'nivara ||</p>
         </div>
       </div>
 

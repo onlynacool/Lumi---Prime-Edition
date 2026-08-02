@@ -1,7 +1,9 @@
 import React from 'react';
 import CatPet from './CatPet';
 import HomeView from './views/HomeView';
+import useSplash from "./hooks/useSplash";
 import PlaylistView from './views/PlaylistView';
+import TitleBar from "./components/window/TitleBar";
 import DesktopLayout from './layouts/DesktopLayout';
 import { useDefaultArtwork } from './hooks/useDefaultArtwork';
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
@@ -15,6 +17,7 @@ import { usePlayerUI } from './hooks/usePlayerUI';
 import { useCurrentArtwork } from './hooks/useCurrentArtwork';
 import { BRAND_BG, BRAND_TEXT } from './config/theme';
 import composePlayerSurfaces from './components/player/composePlayerSurfaces';
+import SplashScreen from "./components/splash/SplashScreen";
 
 export default function App() {
   const defaultArts = useDefaultArtwork();
@@ -161,12 +164,24 @@ export default function App() {
     onToggleFullScreen: toggleFullScreen,
   });
 
+  const splash = useSplash();
+
   return (
     <DesktopLayout
+      showTitleBar={!isFullScreen}
       overlays={playerSurfaces.overlays}
       player={playerSurfaces.player}
       floating={<CatPet />}
     >
+   
+      {splash.visible && (
+            <SplashScreen
+                fadeOut={splash.fadeOut}
+                title="Lumi"
+                subtitle="Yours,"
+            />
+        )}
+
       {activeView === 'home' && (
         <HomeView
           localPlaylists={localPlaylists}
@@ -184,7 +199,7 @@ export default function App() {
           onDeletePlaylist={deletePlaylist}
         />
       )}
-
+       
       {activeView === 'playlist' && currentPlaylist && (
         <PlaylistView
           playlist={currentPlaylist}
@@ -214,6 +229,7 @@ export default function App() {
           onSortChange={setSortOrder}
         />
       )}
+    
     </DesktopLayout>
   );
 }

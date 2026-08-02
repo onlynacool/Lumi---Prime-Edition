@@ -56,6 +56,11 @@ function createWindow() {
     height: 840,
     minWidth: 940,
     minHeight: 620,
+    frame: false,
+    titleBarStyle: "hidden",
+    titleBarOverlay: false,
+    transparent: false,
+    hasShadow: true,
     backgroundColor: '#050505',
     autoHideMenuBar: true,
     show: false,
@@ -189,4 +194,26 @@ ipcMain.handle('lumi:listDefaultArt', async () => {
 ipcMain.on('lumi:playback-state', (_event, isPlaying: boolean) => {
   isPlaybackActive = Boolean(isPlaying);
   updateThumbarButtons();
+});
+
+// ---------- IPC: titlebar button clicks ----------
+
+ipcMain.handle("window:minimize", () => {
+    BrowserWindow.getFocusedWindow()?.minimize();
+});
+
+ipcMain.handle("window:maximize", () => {
+    const win = BrowserWindow.getFocusedWindow();
+
+    if (!win) return;
+
+    if (win.isMaximized()) {
+        win.unmaximize();
+    } else {
+        win.maximize();
+    }
+});
+
+ipcMain.handle("window:close", () => {
+    BrowserWindow.getFocusedWindow()?.close();
 });
