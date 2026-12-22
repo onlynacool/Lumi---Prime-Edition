@@ -13,8 +13,9 @@ declare global {
       storeSet: (key: string, value: string) => Promise<void>;
       storeRemove: (key: string) => Promise<void>;
       listDefaultArt: () => Promise<{ files: string[] }>;
+      petState: (data:{ enabled:boolean; title:string; artist:string; playing:boolean; shuffle:boolean; repeat:number; loaded:boolean }) => void;
       onTaskbarControl: (
-        callback: (action: 'previous' | 'playPause' | 'next') => void
+        callback: (action: 'previous' | 'playPause' | 'next' | 'shuffle' | 'repeat') => void
       ) => (() => void);
     };
   }

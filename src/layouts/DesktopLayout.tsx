@@ -21,7 +21,7 @@ export default function DesktopLayout({
 
       {showTitleBar && <TitleBar />}
 
-      <div className="lumi-desktop-main">
+      <div className="lumi-desktop-main" hidden={!showTitleBar}>
         {children}
       </div>
 

@@ -1,177 +1,84 @@
-import { ChevronLeft, Music } from 'lucide-react';
+import { memo, useLayoutEffect, useRef } from 'react';
+import { ListMusic, Pause, Play, X } from 'lucide-react';
 import type { LumiSong } from '../../types';
+import { formatTime } from '../../utils';
 import ArtThumb from '../artwork/ArtThumb';
 
-function QueueSidebar({
-  isQueueOpen,
-  queue,
-  currentIndex,
-  repeatMode,
-  onClose,
-  onPlaySong,
-  BRAND_TEXT,
-  defaultArts
-}: {
-  isQueueOpen: boolean;
+type Props = {
   queue: LumiSong[];
   currentIndex: number;
   repeatMode: number;
+  isPlaying: boolean;
+  onTogglePlay: () => void;
   onClose: () => void;
   onPlaySong: (songs: LumiSong[], index: number) => void;
-  BRAND_TEXT: string;
   defaultArts: string[];
-}) {
-  const nowPlaying =
-    currentIndex >= 0 && currentIndex < queue.length
-      ? queue[currentIndex]
-      : null;
+};
 
-  const nextUp =
-    currentIndex < 0
-      ? queue
-      : repeatMode === 2
-        ? [
-            ...queue.slice(currentIndex + 1),
-            ...queue.slice(0, currentIndex)
-          ]
-        : queue.slice(currentIndex + 1);
+function QueueSidebar({
+  queue, currentIndex, repeatMode, isPlaying, onTogglePlay, onClose, onPlaySong, defaultArts,
+}: Props) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const list = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const panel = dialog.current!;
+    panel.showModal();
+    return () => panel.close();
+  }, []);
+  useLayoutEffect(() => { list.current?.scrollTo(0, 0); }, [currentIndex, queue]);
 
+  const current = queue[currentIndex];
+  const count = repeatMode === 2 && current ? queue.length - 1 : queue.length - currentIndex - 1;
   return (
-    <div
-      className={`absolute top-[42px] right-0 bottom-0 w-[390px] max-w-[92vw] bg-[#080808]/98 z-[60] shadow-[-24px_0_80px_rgba(0,0,0,0.55)] transition-transform duration-500 ease-out border-l border-white/5 backdrop-blur-xl ${
-        isQueueOpen ? 'translate-x-0' : 'translate-x-full'
-      }`}
-    >
-      {/* Header */}
-      <div className="h-[88px] px-6 flex items-center justify-between border-b border-white/5 bg-zinc-900/20">
-        <div>
-          <h2 className="text-2xl font-black tracking-tight">Queue</h2>
-          <p className="text-[10px] uppercase tracking-[0.18em] text-zinc-600 font-black mt-1">
-            {nextUp.length} {nextUp.length === 1 ? 'track' : 'tracks'} up next{repeatMode === 2 ? ' · Repeat All' : ''}
-          </p>
-        </div>
-
-        <button
-          onClick={onClose}
-          className="w-10 h-10 flex items-center justify-center rounded-full text-zinc-400 hover:text-white hover:bg-white/10 transition-all active:scale-95"
-          title="Close queue"
-        >
-          <ChevronLeft size={24} className="rotate-180" />
-        </button>
-      </div>
-
-      {/* Scrollable queue body */}
-      <div className="h-[calc(100%-88px)] overflow-y-auto px-4 pt-5 pb-32">
-        {queue.length === 0 ? (
-          <div className="h-full min-h-[320px] flex flex-col items-center justify-center text-center opacity-30">
-            <Music size={48} />
-            <p className="text-sm font-bold mt-4">Queue is empty</p>
-          </div>
-        ) : (
-          <>
-            {/* NOW PLAYING */}
-            {nowPlaying && (
-              <section className="mb-7">
-                <p className="px-1 mb-3 text-[10px] uppercase tracking-[0.18em] text-zinc-500 font-black">
-                  Now Playing
-                </p>
-
-                <button
-                  type="button"
-                  onClick={() => onPlaySong(queue, currentIndex)}
-                  className="w-full text-left flex items-center gap-4 p-3.5 rounded-2xl bg-cyan-500/10 border border-cyan-500/25 shadow-[0_12px_35px_rgba(0,0,0,0.18)] hover:bg-cyan-500/[0.14] transition-all"
-                >
-                  <div className="w-14 h-14 rounded-xl bg-zinc-800 overflow-hidden border border-white/10 flex-shrink-0 shadow-lg">
-                    <ArtThumb
-                      cover={nowPlaying.cover}
-                      songId={nowPlaying.id}
-                      defaultArts={defaultArts}
-                    />
-                  </div>
-
-                  <div className="min-w-0 flex-1">
-                    <p className={`text-sm font-black truncate ${BRAND_TEXT}`}>
-                      {nowPlaying.title}
-                    </p>
-                    <p className="text-[11px] text-zinc-300 font-semibold truncate mt-1">
-                      {nowPlaying.artist || 'Unknown Artist'}
-                    </p>
-                  </div>
-
-                  <div className="flex items-end gap-[2px] h-4 px-1" aria-hidden="true">
-                    <span className="w-[2px] h-2 bg-cyan-400 rounded-full animate-music-bar-1" />
-                    <span className="w-[2px] h-4 bg-cyan-400 rounded-full animate-music-bar-2" />
-                    <span className="w-[2px] h-3 bg-cyan-400 rounded-full animate-music-bar-3" />
-                  </div>
-                </button>
-              </section>
-            )}
-
-            {/* NEXT UP */}
-            <section>
-              <div className="px-1 mb-3 flex items-center justify-between">
-                <p className="text-[10px] uppercase tracking-[0.18em] text-zinc-500 font-black">
-                  Next Up
-                </p>
-                <span className="text-[10px] text-zinc-700 font-black">
-                  {nextUp.length}
-                </span>
-              </div>
-
-              {nextUp.length === 0 ? (
-                <div className="rounded-2xl border border-white/5 bg-white/[0.02] px-5 py-8 text-center">
-                  <Music size={24} className="mx-auto text-zinc-700" />
-                  <p className="text-xs font-bold text-zinc-600 mt-3">
-                    End of queue
-                  </p>
-                </div>
-              ) : (
-                <div className="space-y-1">
-                  {nextUp.map((song, offset) => {
-                    const actualIndex =
-                      repeatMode === 2 && currentIndex >= 0
-                        ? (currentIndex + 1 + offset) % queue.length
-                        : currentIndex + 1 + offset;
-
-                    return (
-                      <button
-                        type="button"
-                        key={`${song.id}-${actualIndex}`}
-                        onClick={() => onPlaySong(queue, actualIndex)}
-                        className="w-full text-left flex items-center gap-3 p-2.5 rounded-xl hover:bg-white/5 transition-all group active:scale-[0.99]"
-                      >
-                        <div className="w-11 h-11 rounded-lg bg-zinc-800 overflow-hidden border border-white/5 flex-shrink-0">
-                          <ArtThumb
-                            cover={song.cover}
-                            songId={song.id}
-                            defaultArts={defaultArts}
-                          />
-                        </div>
-
-                        <div className="min-w-0 flex-1">
-                          <p className="text-xs font-bold text-zinc-200 group-hover:text-white truncate transition-colors">
-                            {song.title}
-                          </p>
-                          <p className="text-[10px] text-zinc-400 group-hover:text-zinc-300 font-semibold truncate mt-0.5">
-                            {song.artist || 'Unknown Artist'}
-                          </p>
-                        </div>
-
-                        <span className="text-[9px] uppercase tracking-wider text-zinc-500 group-hover:text-zinc-300 font-black flex-shrink-0">
-                          {song.format}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-            </section>
-          </>
+    <dialog ref={dialog} aria-label="Queue" className="queue-panel" onCancel={onClose}
+      onClick={event => { if (event.target === event.currentTarget) onClose(); }}>
+      <div className="flex h-full flex-col">
+        <header className="flex items-center gap-3 px-6 py-5">
+          <ListMusic size={22} className="text-cyan-300" />
+          <h2 className="flex-1 text-xl font-bold">Queue</h2>
+          <button title="Close queue" onClick={onClose} className="rounded-full p-2 text-zinc-300 hover:bg-white/10"><X size={20} /></button>
+        </header>
+        {current && (
+          <button onClick={onTogglePlay} title={isPlaying ? 'Pause' : 'Play'}
+            className="mx-4 flex items-center gap-3 rounded-2xl border border-cyan-300/20 bg-cyan-300/5 p-3 text-left hover:bg-cyan-300/10">
+            <ArtThumb cover={current.cover} songId={current.id} defaultArts={defaultArts} className="h-16 w-16 rounded-xl" />
+            <span className="min-w-0 flex-1">
+              <span className="section-label text-cyan-300">{isPlaying ? 'Now playing' : 'Paused'}</span>
+              <span className="block truncate text-sm font-semibold">{current.title}</span>
+              <span className="block truncate text-xs text-zinc-400">{current.artist || 'Unknown Artist'}</span>
+            </span>
+            <span className="rounded-full bg-cyan-300 p-2.5 text-black">
+              {isPlaying ? <Pause fill="currentColor" size={16} /> : <Play fill="currentColor" size={16} />}
+            </span>
+          </button>
         )}
+        <div className="flex items-center gap-2 px-6 py-5 text-xs text-zinc-400">
+          <h3 className="section-label text-zinc-200">{repeatMode === 1 ? 'After repeat' : 'Up next'}</h3>
+          <span>{count}</span>
+          {current && repeatMode > 0 && <span className="ml-auto text-cyan-300">{repeatMode === 1 ? 'Repeating current song' : 'Repeat all'}</span>}
+        </div>
+        <div ref={list} className="flex-1 overflow-y-auto px-4 pb-4">
+          {!count && <p className="py-8 text-center text-sm text-zinc-400">{current ? 'End of queue' : 'Queue is empty'}</p>}
+          {Array.from({ length: count }, (_, offset) => {
+            const index = (currentIndex + 1 + offset) % queue.length;
+            const song = queue[index];
+            return (
+              <button key={index} onClick={() => onPlaySong(queue, index)}
+                className="track-row flex w-full items-center gap-3 rounded-xl p-2.5 text-left hover:bg-white/5">
+                <span className="w-5 text-center text-xs tabular-nums text-zinc-500">{offset + 1}</span>
+                <ArtThumb inList cover={song.cover} songId={song.id} defaultArts={defaultArts} className="h-11 w-11 rounded-lg" />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-semibold">{song.title}</span>
+                  <span className="block truncate text-xs text-zinc-400">{song.artist || 'Unknown Artist'}</span>
+                </span>
+                <span className="text-xs tabular-nums text-zinc-400">{song.durationMs ? formatTime(song.durationMs) : song.format}</span>
+              </button>
+            );
+          })}
+        </div>
       </div>
-    </div>
+    </dialog>
   );
 }
 
-
-export default QueueSidebar;
+export default memo(QueueSidebar);

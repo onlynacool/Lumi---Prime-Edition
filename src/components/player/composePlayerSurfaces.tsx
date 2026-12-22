@@ -1,6 +1,5 @@
 import type React from 'react';
 import { LumiAudio, type LumiSong } from '../../types';
-import type { Playlist } from '../../types';
 import QueueSidebar from '../queue/QueueSidebar';
 import MiniPlayer from './MiniPlayer';
 import NowPlayingView from './NowPlayingView';
@@ -9,7 +8,6 @@ type Props = {
   queue: LumiSong[];
   currentIndex: number;
   currentPlayingSong: LumiSong | null;
-  currentPlaylist: Playlist | null;
   currentCover: string | null;
   defaultArts: string[];
   isQueueOpen: boolean;
@@ -38,7 +36,6 @@ export default function composePlayerSurfaces({
   queue,
   currentIndex,
   currentPlayingSong,
-  currentPlaylist,
   currentCover,
   defaultArts,
   isQueueOpen,
@@ -62,27 +59,30 @@ export default function composePlayerSurfaces({
   onPlaySong,
   onSeek,
 }: Props) {
+  const nextSong = repeatMode === 1 ? currentPlayingSong
+    : queue[currentIndex + 1] ?? (repeatMode === 2 ? queue[0] : null);
   const previous = () => void LumiAudio.previous();
   const next = () => void LumiAudio.next();
 
   return {
     overlays: (
       <>
-        <QueueSidebar
-          isQueueOpen={isQueueOpen}
+        {isQueueOpen && <QueueSidebar
+          isPlaying={isPlaying}
+          onTogglePlay={onTogglePlay}
           queue={queue}
           currentIndex={currentIndex}
           repeatMode={repeatMode}
           onClose={onCloseQueue}
           onPlaySong={onPlaySong}
-          BRAND_TEXT={brandText}
           defaultArts={defaultArts}
-        />
+        />}
 
-        <NowPlayingView
-          isOpen={isFullScreen}
+        {isFullScreen && <NowPlayingView
+          nextSong={nextSong}
           song={currentPlayingSong}
-          playlist={currentPlaylist}
+          position={currentIndex + 1}
+          total={queue.length}
           currentCover={currentCover}
           defaultArts={defaultArts}
           isVinylMode={isVinylMode}
@@ -91,7 +91,6 @@ export default function composePlayerSurfaces({
           duration={duration}
           shuffleMode={shuffleMode}
           repeatMode={repeatMode}
-          queueLength={queue.length}
           brandBg={brandBg}
           brandText={brandText}
           onClose={onCloseFullScreen}
@@ -103,10 +102,10 @@ export default function composePlayerSurfaces({
           onToggleShuffle={onToggleShuffle}
           onToggleRepeat={onToggleRepeat}
           onSeek={onSeek}
-        />
+        />}
       </>
     ),
-    player: currentPlayingSong ? (
+    player: currentPlayingSong && !isFullScreen ? (
       <MiniPlayer
         song={currentPlayingSong}
         currentCover={currentCover}

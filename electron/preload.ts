@@ -11,12 +11,13 @@ contextBridge.exposeInMainWorld('lumiAPI', {
   listDefaultArt: (): Promise<{ files: string[] }> =>
     ipcRenderer.invoke('lumi:listDefaultArt'),
 
+  petState: (state:unknown) => ipcRenderer.send('pet:state', state),
   onTaskbarControl: (
-    callback: (action: 'previous' | 'playPause' | 'next') => void
+    callback: (action: 'previous' | 'playPause' | 'next' | 'shuffle' | 'repeat') => void
   ) => {
     const listener = (
       _event: Electron.IpcRendererEvent,
-      action: 'previous' | 'playPause' | 'next'
+      action: 'previous' | 'playPause' | 'next' | 'shuffle' | 'repeat'
     ) => callback(action);
 
     ipcRenderer.on('lumi:taskbar-control', listener);

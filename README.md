@@ -218,6 +218,8 @@ This starts the Vite dev server and launches the Electron window simultaneously.
 npm run dist
 ```
 
+This runs `npm run build`. For an unpacked build without an installer, use `npm run build:dir`.
+
 Electron Builder compiles the React UI, packages it with Electron, and generates a Windows NSIS installer at:
 
 ```

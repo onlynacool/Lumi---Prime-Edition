@@ -2,6 +2,7 @@ import { app, BrowserWindow, ipcMain, dialog, protocol, nativeImage } from 'elec
 import path from 'path';
 import fs from 'fs';
 import Store from 'electron-store';
+import { startPet } from './pet';
 import { scanFolderForSongs, readArtwork } from './scanner';
 
 const store = new Store({ name: 'lumi-data' });
@@ -72,6 +73,7 @@ function createWindow() {
     },
   });
 
+  startPet(mainWindow);
   mainWindow.once('ready-to-show', () => {
     mainWindow?.show();
     updateThumbarButtons();

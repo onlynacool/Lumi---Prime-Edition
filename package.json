@@ -9,6 +9,7 @@
     "dev": "concurrently -k -n VITE,ELECTRON -c blue,green \"vite\" \"npm:electron:dev\"",
     "electron:dev": "wait-on tcp:5173 && tsc -p electron/tsconfig.json && cross-env VITE_DEV_SERVER_URL=http://localhost:5173 electron .",
     "build": "vite build && tsc -p electron/tsconfig.json && electron-builder",
+    "dist": "npm run build",
     "build:dir": "vite build && tsc -p electron/tsconfig.json && electron-builder --dir",
     "typecheck": "tsc --noEmit"
   },

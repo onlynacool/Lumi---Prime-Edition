@@ -1,9 +1,11 @@
+import { usePreference } from './usePreference';
 import { useCallback, useState } from 'react';
 
 export function usePlayerUI() {
   const [isQueueOpen, setIsQueueOpen] = useState(false);
   const [isFullScreen, setIsFullScreen] = useState(false);
-  const [isVinylMode, setIsVinylMode] = useState(false);
+  const [artMode, setArtMode] = usePreference('lumi.art', ['cover', 'vinyl']);
+  const isVinylMode = artMode === 'vinyl';
 
   const closeQueue = useCallback(() => setIsQueueOpen(false), []);
   const openQueue = useCallback(() => setIsQueueOpen(true), []);
@@ -17,8 +19,8 @@ export function usePlayerUI() {
   );
 
   const toggleVinylMode = useCallback(
-    () => setIsVinylMode(enabled => !enabled),
-    []
+    () => setArtMode(isVinylMode ? 'cover' : 'vinyl'),
+    [isVinylMode, setArtMode]
   );
 
   return {

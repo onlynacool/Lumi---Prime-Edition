@@ -1,3 +1,4 @@
+import { usePreference } from './usePreference';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type React from 'react';
 import { LumiAudio, type LumiSong } from '../types';
@@ -20,11 +21,14 @@ export function usePlaylists() {
   const [activeView, setActiveView] = useState<'home' | 'playlist'>('home');
   const [currentPlaylist, setCurrentPlaylist] = useState<Playlist | null>(null);
   const [currentSongs, setCurrentSongs] = useState<LumiSong[]>([]);
-  const [sortOrder, setSortOrder] = useState<SortOrder>({
-    field: 'name',
-    direction: 'asc',
-  });
-  const [playlistScroll, setPlaylistScroll] = useState(0);
+  const [order, saveOrder] = usePreference('lumi.sort', ['name-asc', 'name-desc', 'date-desc', 'date-asc']);
+  const sortOrder = useMemo<SortOrder>(() => ({
+    field: order.startsWith('name') ? 'name' : 'date',
+    direction: order.endsWith('asc') ? 'asc' : 'desc',
+  }), [order]);
+  const setSortOrder = useCallback((next: SortOrder) => {
+    saveOrder(`${next.field}-${next.direction}`);
+  }, [saveOrder]);
   const [playlistSearch, setPlaylistSearch] = useState('');
 
   const [isProcessing, setIsProcessing] = useState(false);
@@ -51,16 +55,6 @@ export function usePlaylists() {
   const searchedSongs = useMemo(
     () => searchSongs(sortedSongs, playlistSearch),
     [sortedSongs, playlistSearch]
-  );
-
-  const localPlaylists = useMemo(
-    () => playlists.filter(p => !p.type || p.type === 'local'),
-    [playlists]
-  );
-
-  const drivePlaylists = useMemo(
-    () => playlists.filter(p => p.type === 'drive'),
-    [playlists]
   );
 
   const connectFolder = useCallback(async () => {
@@ -239,7 +233,6 @@ export function usePlaylists() {
 
   const returnToLibrary = useCallback(() => {
     setActiveView('home');
-    setPlaylistScroll(0);
     setPlaylistSearch('');
     setIsEditing(false);
   }, []);
@@ -250,8 +243,7 @@ export function usePlaylists() {
     currentSongs,
     sortOrder,
     setSortOrder,
-    playlistScroll,
-    setPlaylistScroll,
+    editCover,
     playlistSearch,
     setPlaylistSearch,
     isProcessing,
@@ -263,8 +255,7 @@ export function usePlaylists() {
     setEditName,
     sortedSongs,
     searchedSongs,
-    localPlaylists,
-    drivePlaylists,
+    playlists,
     connectFolder,
     connectDrive,
     rescanPlaylist,

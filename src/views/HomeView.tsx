@@ -1,112 +1,101 @@
-import { Cloud, Monitor, Trash2, UploadCloud } from 'lucide-react';
+import { memo, useLayoutEffect, useRef } from 'react';
+import { usePreference } from '../hooks/usePreference';
+import { Cloud, Grid2X2, Grid3X3, ListMusic, Monitor, Trash2 } from 'lucide-react';
 import type { Playlist } from '../types';
+import PetToggle from '../components/PetToggle';
 import ArtThumb from '../components/artwork/ArtThumb';
 
 type Props = {
-  localPlaylists: Playlist[];
-  drivePlaylists: Playlist[];
+  scrollPosition: React.MutableRefObject<number>;
+  petEnabled: boolean | null;
+  playing: boolean;
+  onTogglePet: () => void;
+  folderMenu: React.ReactNode;
+  playlists: Playlist[];
   defaultArts: string[];
-  driveUrl: string;
-  isProcessing: boolean;
-  processStatus: string;
-  brandText: string;
-  brandBg: string;
-  onDriveUrlChange: (value: string) => void;
-  onConnectFolder: () => void;
-  onConnectDrive: () => void;
   onOpenPlaylist: (playlist: Playlist) => void;
   onDeletePlaylist: (playlist: Playlist, event: React.MouseEvent) => void;
 };
 
 export default function HomeView({
-  localPlaylists,
-  drivePlaylists,
-  defaultArts,
-  driveUrl,
-  isProcessing,
-  processStatus,
-  brandText,
-  brandBg,
-  onDriveUrlChange,
-  onConnectFolder,
-  onConnectDrive,
-  onOpenPlaylist,
-  onDeletePlaylist,
+  scrollPosition, petEnabled, playing, onTogglePet, folderMenu, playlists, defaultArts, onOpenPlaylist, onDeletePlaylist,
 }: Props) {
+  const [density, setDensity] = usePreference('lumi.grid', ['large', 'compact']);
+  const main = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const node = main.current!;
+    node.scrollTop = scrollPosition.current;
+    return () => { scrollPosition.current = node.scrollTop; };
+  }, [scrollPosition]);
+
   return (
-    <main className="absolute inset-0 overflow-y-auto scroll-smooth touch-pan-y p-6 pt-12 pb-32">
-      <div className="flex items-center gap-3 mb-8">
+    <main ref={main} aria-label="Playlists" className="library-page absolute inset-0 overflow-y-auto p-6 pt-12 xl:px-10">
+      <header className="mb-8 flex items-center gap-3">
         <img src="./logo.png" alt="Lumi" className="w-20 h-20 rounded-2xl object-cover shadow-lg" />
         <div>
           <h1 className="text-4xl font-black leading-tight">Lumi</h1>
-          <h5 className="text-zinc-400 text-sm font-medium">Your Music Companion.</h5>
-          <p className="text-zinc-800 text-sm font-medium">Prime Edition || by Lukan D'nivara ||</p>
+          <p className="text-zinc-400 text-sm font-medium">Your Music Companion.</p>
+          <p className="text-zinc-500 text-sm font-medium">Prime Edition || by Lukan D'nivara ||</p>
         </div>
-      </div>
-
-      <div className="grid grid-cols-2 gap-3 mb-10">
-        <div className="bg-zinc-900/40 border border-white/5 rounded-2xl p-4 flex flex-col items-center justify-between text-center min-h-[160px]">
-          <div className="flex flex-col items-center">
-            <div className="w-10 h-10 bg-zinc-800 rounded-full flex items-center justify-center mb-2"><Monitor size={20} className="text-white" /></div>
-            <h3 className="text-sm font-bold">Local</h3>
-            <p className="text-[10px] text-zinc-500 leading-tight">Device storage</p>
-          </div>
-          <button onClick={onConnectFolder} disabled={isProcessing} className="w-full mt-4 py-2.5 rounded-xl font-bold bg-white/5 border border-white/10 text-[11px] flex items-center justify-center gap-2 active:scale-95 transition-transform">
-            <UploadCloud size={14} className={brandText} />
-            {isProcessing && processStatus.includes('Folder') ? '...' : 'Select'}
-          </button>
+        <PetToggle enabled={petEnabled} playing={playing} onToggle={onTogglePet} />
+        <div className="ml-auto">{folderMenu}</div>
+      </header>
+      {playlists.length === 0 && (
+        <div className="flex py-16 flex-col items-center justify-center gap-2">
+          <ListMusic size={32} className="mb-2 text-zinc-500" />
+          <h2 className="text-lg font-bold">No playlists yet</h2>
+          <p className="text-sm text-zinc-400">Use Add Folder above to create your first playlist.</p>
         </div>
-
-        <div className="bg-zinc-900/40 border border-white/5 rounded-2xl p-4 flex flex-col items-center justify-between text-center min-h-[160px]">
-          <div className="flex flex-col items-center w-full">
-            <div className="w-10 h-10 bg-zinc-800 rounded-full flex items-center justify-center mb-2"><Cloud size={20} className={brandText} /></div>
-            <h3 className="text-sm font-bold">Cloud</h3>
-            <input
-              type="text"
-              placeholder="Paste link..."
-              value={driveUrl}
-              onChange={e => onDriveUrlChange(e.target.value)}
-              className="w-full bg-black/40 border border-zinc-800 rounded-lg px-2 py-1.5 mt-2 text-[10px] outline-none focus:border-cyan-500/50 text-center"
-            />
-          </div>
-          <button onClick={onConnectDrive} disabled={isProcessing} className={`w-full mt-3 py-2.5 rounded-xl font-bold ${brandBg} text-black text-[11px] flex items-center justify-center active:scale-95 transition-transform`}>
-            {isProcessing && processStatus.includes('Drive') ? '...' : 'Connect'}
-          </button>
-        </div>
-      </div>
-
-      {localPlaylists.length > 0 && (
-        <section className="mb-10">
-          <h2 className="text-xl font-black mb-6 px-1">Local Playlists</h2>
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-            {localPlaylists.map(pl => (
-              <div key={pl.id} onClick={() => onOpenPlaylist(pl)} className="bg-zinc-900/50 hover:bg-zinc-800 rounded-2xl p-4 cursor-pointer transition-all group relative border border-white/5 active:scale-[0.97]">
-                <button onClick={(e) => onDeletePlaylist(pl, e)} className="absolute top-3 right-3 bg-black/80 rounded-full p-2 opacity-0 group-hover:opacity-100 transition-opacity z-10"><Trash2 size={16} /></button>
-                <div className="aspect-square w-full rounded-xl overflow-hidden bg-zinc-800 mb-4 shadow-xl"><ArtThumb cover={pl.cover} songId={pl.id} defaultArts={defaultArts} alt={pl.name} /></div>
-                <p className="font-bold text-sm truncate">{pl.name}</p>
-              </div>
+      )}
+      {playlists.length > 0 && (
+        <div className="mb-5 flex items-center gap-3">
+          <h2 className="text-xl font-bold tracking-tight">Playlists</h2>
+          <span className="text-sm tabular-nums text-cyan-300">{playlists.length}</span>
+          <div className="h-px flex-1 bg-white/10" />
+          <div className="flex rounded-xl border border-white/10 bg-black/30 p-1">
+            {(['large', 'compact'] as const).map(size => (
+              <button key={size} title={size === 'large' ? 'Large covers' : 'Compact covers'}
+                aria-pressed={density === size} onClick={() => setDensity(size)}
+                className="rounded-lg px-3 py-1.5 text-zinc-400 hover:text-white aria-pressed:bg-cyan-400/10 aria-pressed:text-cyan-300">
+                {size === 'large' ? <Grid2X2 size={16} /> : <Grid3X3 size={16} />}
+              </button>
             ))}
           </div>
-        </section>
+        </div>
       )}
-
-      {drivePlaylists.length > 0 && (
-        <section className="mb-10">
-          <h2 className="text-xl font-black mb-6 px-1 flex items-center gap-2"><Cloud size={20} className={brandText}/> Drive Playlists</h2>
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-            {drivePlaylists.map(pl => (
-              <div key={pl.id} onClick={() => onOpenPlaylist(pl)} className="bg-zinc-900/50 hover:bg-zinc-800 rounded-2xl p-4 cursor-pointer transition-all group relative border border-white/5 active:scale-[0.97]">
-                <button onClick={(e) => onDeletePlaylist(pl, e)} className="absolute top-3 right-3 bg-black/80 rounded-full p-2 opacity-0 group-hover:opacity-100 transition-opacity z-10"><Trash2 size={16} /></button>
-                <div className="aspect-square w-full rounded-xl overflow-hidden bg-zinc-800 mb-4 shadow-xl flex items-center justify-center relative">
-                  <ArtThumb cover={pl.cover} songId={pl.id} defaultArts={defaultArts} alt={pl.name} />
-                  {!pl.cover && <div className="absolute inset-0 flex items-center justify-center bg-black/20"><Cloud size={48} className="text-white/20" /></div>}
-                </div>
-                <p className="font-bold text-sm truncate">{pl.name}</p>
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
+      <PlaylistGrid {...{ playlists, defaultArts, onOpenPlaylist, onDeletePlaylist, density }} />
     </main>
   );
 }
+
+const PlaylistGrid = memo(function PlaylistGrid({
+  playlists, defaultArts, onOpenPlaylist, onDeletePlaylist, density,
+}: Pick<Props, 'playlists' | 'defaultArts' | 'onOpenPlaylist' | 'onDeletePlaylist'> & { density: string }) {
+  return (
+      <div className="library-grid" data-size={density}>
+        {playlists.map(playlist => (
+          <div key={playlist.id} className="group relative min-w-0">
+            <button
+              onClick={() => onOpenPlaylist(playlist)}
+              className="library-card block w-full text-left active:scale-[0.98]"
+            >
+              <span className="mb-3 block aspect-square overflow-hidden rounded-2xl bg-zinc-900">
+                <ArtThumb inList cover={playlist.cover} songId={playlist.id} defaultArts={defaultArts} />
+              </span>
+              <span className="flex items-center gap-2 px-1">
+                {playlist.type === 'drive' ? <Cloud aria-label="Google Drive" size={15} className="shrink-0 text-cyan-300" /> : <Monitor aria-label="Local" size={15} className="shrink-0 text-zinc-400" />}
+                <span className="truncate text-sm font-bold">{playlist.name}</span>
+              </span>
+            </button>
+            <button
+              aria-label={`Remove ${playlist.name}`}
+              onClick={event => onDeletePlaylist(playlist, event)}
+              className="absolute right-3 top-3 rounded-full bg-black/80 p-2 opacity-0 transition-opacity hover:text-red-400 group-hover:opacity-100 focus:opacity-100"
+            >
+              <Trash2 size={16} />
+            </button>
+          </div>
+        ))}
+      </div>
+  );
+});

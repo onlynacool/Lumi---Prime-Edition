@@ -36,7 +36,7 @@ export default function MiniPlayer({
   const percent = duration ? (progress / duration) * 100 : 0;
 
   return (
-    <div onClick={onOpenNowPlaying} className="fixed bottom-0 left-0 right-0 h-[80px] bg-black/90 border-t border-white/5 backdrop-blur-lg flex items-center px-4 cursor-pointer z-40 animate-in slide-in-from-bottom duration-500">
+    <div onClick={onOpenNowPlaying} className="relative h-[80px] bg-[#090e12] border-t border-white/5 flex items-center px-4 cursor-pointer z-40 animate-in slide-in-from-bottom duration-500">
       <div className="absolute top-0 left-0 right-0 z-30 group" onClick={(e) => e.stopPropagation()}>
         <input
           type="range"
@@ -45,18 +45,18 @@ export default function MiniPlayer({
           value={Math.min(progress, duration || 100)}
           onChange={onSeek}
           aria-label="Seek through current song"
-          className="lumi-mini-seek block w-full h-[5px] appearance-none cursor-pointer bg-transparent"
+          className="lumi-mini-seek accent-cyan-300 block w-full h-1 appearance-none cursor-pointer bg-transparent"
           style={{ background: `linear-gradient(to right, #22d3ee 0%, #22d3ee ${percent}%, #27272a ${percent}%, #27272a 100%)` }}
         />
       </div>
 
-      <div className="flex items-center gap-3 flex-1 overflow-hidden">
-        <ArtThumb cover={song.cover || currentCover} songId={song.id} defaultArts={defaultArts} className="w-14 h-14 rounded-lg object-cover shadow-lg border border-white/5 flex-shrink-0" />
+      <button title="Open Now Playing" className="flex items-center gap-3 flex-1 overflow-hidden text-left">
+        <ArtThumb cover={song.cover || currentCover} songId={song.id} defaultArts={defaultArts} className="w-14 h-14 rounded-xl object-cover shadow-lg border border-white/5 flex-shrink-0" />
         <div className="truncate">
           <h4 className="text-sm font-bold truncate pr-4">{song.title}</h4>
-          <p className="text-xs text-zinc-500 font-black truncate">{song.artist}</p>
+          <p className="text-xs text-zinc-400 font-medium truncate">{song.artist}</p>
         </div>
-      </div>
+      </button>
 
       <div className="flex items-center gap-3 shrink-0" onClick={(e) => e.stopPropagation()}>
         <button onClick={onOpenQueue} className="w-10 h-10 flex items-center justify-center rounded-full text-zinc-500 hover:text-white hover:bg-white/5 transition-all active:scale-95" title="Queue">

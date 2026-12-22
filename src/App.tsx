@@ -1,9 +1,9 @@
 import React from 'react';
-import CatPet from './CatPet';
+
 import HomeView from './views/HomeView';
 import useSplash from "./hooks/useSplash";
 import PlaylistView from './views/PlaylistView';
-import TitleBar from "./components/window/TitleBar";
+import FolderMenu from './components/window/FolderMenu';
 import DesktopLayout from './layouts/DesktopLayout';
 import { useDefaultArtwork } from './hooks/useDefaultArtwork';
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
@@ -28,8 +28,7 @@ export default function App() {
     currentSongs,
     sortOrder,
     setSortOrder,
-    playlistScroll,
-    setPlaylistScroll,
+    editCover,
     playlistSearch,
     setPlaylistSearch,
     isProcessing,
@@ -41,8 +40,7 @@ export default function App() {
     setEditName,
     sortedSongs,
     searchedSongs,
-    localPlaylists,
-    drivePlaylists,
+    playlists,
     connectFolder,
     connectDrive,
     rescanPlaylist,
@@ -111,7 +109,6 @@ export default function App() {
     queue,
     currentIndex,
     currentPlayingSong,
-    currentPlaylist,
     currentCover,
     defaultArts,
     isQueueOpen,
@@ -145,7 +142,37 @@ export default function App() {
 
   useSessionPersistence(queue, currentIndex);
 
+  const [petEnabled, setPetEnabled] = React.useState<boolean | null>(null);
+  React.useEffect(() => {
+    let active = true;
+    window.lumiAPI.storeGet('petEnabled').then(value => {
+      if (active) setPetEnabled(value !== 'off');
+    }).catch(() => { if (active) setPetEnabled(true); });
+    return () => { active = false; };
+  }, []);
+
+  const togglePet = () => {
+    if (petEnabled === null) return;
+    const enabled = !petEnabled;
+    setPetEnabled(enabled);
+    window.lumiAPI.storeSet('petEnabled', enabled ? 'on' : 'off').catch(() => {
+      alert('Lumi could not save the pet setting for next time.');
+    });
+  };
+
+  React.useEffect(() => {
+    if (petEnabled === null) return;
+    window.lumiAPI.petState({
+      enabled: petEnabled,
+      title: currentPlayingSong?.title || '',
+      artist: currentPlayingSong?.artist || '',
+      playing: isPlaying, shuffle: shuffleMode, repeat: repeatMode,
+      loaded: !!currentPlayingSong,
+    });
+  }, [petEnabled, currentPlayingSong, isPlaying, shuffleMode, repeatMode]);
+
   useTaskbarControls({
+    toggleShuffle, toggleRepeat,
     currentIndex,
     isPlaying,
   });
@@ -164,6 +191,7 @@ export default function App() {
     onToggleFullScreen: toggleFullScreen,
   });
 
+  const libraryScroll = React.useRef(0);
   const splash = useSplash();
 
   return (
@@ -171,7 +199,7 @@ export default function App() {
       showTitleBar={!isFullScreen}
       overlays={playerSurfaces.overlays}
       player={playerSurfaces.player}
-      floating={<CatPet />}
+
     >
    
       {splash.visible && (
@@ -184,17 +212,22 @@ export default function App() {
 
       {activeView === 'home' && (
         <HomeView
-          localPlaylists={localPlaylists}
-          drivePlaylists={drivePlaylists}
+          scrollPosition={libraryScroll}
+          petEnabled={petEnabled}
+          playing={isPlaying}
+          onTogglePet={togglePet}
+          folderMenu={
+            <FolderMenu
+              driveUrl={driveUrl}
+              isProcessing={isProcessing}
+              processStatus={processStatus}
+              onDriveUrlChange={setDriveUrl}
+              onConnectFolder={connectFolder}
+              onConnectDrive={connectDrive}
+            />
+          }
+          playlists={playlists}
           defaultArts={defaultArts}
-          driveUrl={driveUrl}
-          isProcessing={isProcessing}
-          processStatus={processStatus}
-          brandText={BRAND_TEXT}
-          brandBg={BRAND_BG}
-          onDriveUrlChange={setDriveUrl}
-          onConnectFolder={connectFolder}
-          onConnectDrive={connectDrive}
           onOpenPlaylist={openPlaylist}
           onDeletePlaylist={deletePlaylist}
         />
@@ -203,7 +236,8 @@ export default function App() {
       {activeView === 'playlist' && currentPlaylist && (
         <PlaylistView
           playlist={currentPlaylist}
-          playlistScroll={playlistScroll}
+          editCover={editCover}
+          refreshing={isProcessing}
           sortedSongs={sortedSongs}
           searchedSongs={searchedSongs}
           currentPlayingSong={currentPlayingSong}
@@ -216,8 +250,7 @@ export default function App() {
           brandText={BRAND_TEXT}
           brandBg={BRAND_BG}
           onBack={returnToLibrary}
-          onRefresh={() => void rescanPlaylist(currentPlaylist)}
-          onScroll={setPlaylistScroll}
+          onRefresh={rescanPlaylist}
           onStartEditing={startEditing}
           onEditNameChange={setEditName}
           onCoverUpload={handleCoverUpload}

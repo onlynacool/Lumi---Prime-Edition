@@ -1,4 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Caveat:wght@500&display=swap');
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -1164,4 +1163,137 @@ color:#8d8d8d;
 
         );
 
+}
+.pet-toggle {
+  color: #c4b5fd;
+  background: radial-gradient(circle at 32px 70%, #9370ed26, transparent 32%), #121119;
+  border-color: #b8a5ff29;
+}
+.pet-toggle[aria-checked="true"] {
+  color: #67e8f9;
+  background: radial-gradient(circle at 32px 70%, #22d3ee35, transparent 32%), #091519;
+  border-color: #67e8f938;
+}
+.pet-toggle:hover, .pet-toggle:focus-visible {
+  border-color: currentColor;
+  box-shadow: 0 0 22px color-mix(in srgb, currentColor 12%, transparent);
+}
+.pet-track { background: #373247; }
+.pet-toggle[aria-checked="true"] .pet-track {
+  color: #062127;
+  background: #67e8f9;
+  box-shadow: 0 0 14px #22d3ee38;
+}
+
+/* The desktop pet's 4 x 4 sprite sheet, one pose per cell. */
+.pet-preview {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: url('/pet/lumi.png') no-repeat 0 100% / 400% 400%;
+}
+.pet-walk { background-position: 0 0; }
+.pet-dance { background-position: 66.6667% 66.6667%; }
+@media (prefers-reduced-motion: no-preference) {
+  .pet-walk { animation: pet-stride 640ms steps(4) infinite; }
+  .pet-dance { animation: pet-beat 520ms steps(2) infinite; }
+  .pet-toggle:hover .pet-walk { background-position-y: 33.3333%; animation-duration: 360ms; }
+  .pet-toggle:hover .pet-sleep { background-position: 33.3333% 66.6667%; }
+  @keyframes pet-stride { to { background-position-x: 133.3333%; } }
+  @keyframes pet-beat { to { background-position-x: 133.3333%; } }
+}
+
+/* Library and playback surfaces */
+.library-page {
+  background: radial-gradient(ellipse 65% 310px at 6% 0%, #0e749021, transparent),
+              radial-gradient(ellipse 42% 220px at 95% 0%, #6366f112, transparent);
+}
+.library-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 28px 20px;
+}
+.library-grid[data-size="compact"] {
+  grid-template-columns: repeat(auto-fill, minmax(144px, 1fr));
+  gap: 22px 16px;
+}
+.library-card { transition: color .2s, transform .2s; }
+.library-card > span:first-child { box-shadow: 0 6px 16px #0003; }
+.library-card img { transition: transform .32s ease-out; }
+.library-card:is(:hover,:focus-visible) { color: #a5f3fc; }
+.library-card:is(:hover,:focus-visible) img { transform: scale(1.045); }
+.library-card:is(:hover,:focus-visible) > span:first-child { outline: 1px solid #67e8f955; }
+.playlist-page {
+  background: radial-gradient(ellipse 55% 340px at 10% 0%, #155e754f, transparent), #080a0d;
+}
+.section-label {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .17em;
+}
+.track-row {
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 64px;
+}
+.track-row:hover { background: #a5f3fc0c; }
+.queue-panel {
+  position: fixed;
+  inset: 0 0 0 auto;
+  width: min(398px, 92vw);
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  color: white;
+  background: radial-gradient(ellipse 110% 250px at 30% 0%, #103140, transparent), #0a0d11;
+  border-left: 1px solid #ffffff18;
+  box-shadow: -20px 0 60px #0005;
+  animation: queue-in .22s ease-out;
+}
+.queue-panel::backdrop { background: #02060966; }
+@keyframes queue-in { from { transform: translateX(100%); } }
+.playing-stage {
+  background: radial-gradient(ellipse at 20% 34%, #123742, transparent 54%),
+              radial-gradient(ellipse at 85% 100%, #201933, transparent 55%), #070b10;
+  animation: stage-in .24s ease-out;
+}
+@keyframes stage-in { from { opacity: .85; transform: translateY(12px); } }
+.cover-reveal { animation: cover-in .3s ease-out; }
+@keyframes cover-in { from { opacity: .4; transform: scale(.975); } }
+.vinyl-disc {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 88%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 7px solid #101114;
+  background: repeating-radial-gradient(circle, transparent 0 2px, #ffffff0a 2px 3px, #0003 3px 4px),
+              conic-gradient(from 20deg, #111217, #35363d 12%, #090a0d 24%, #15161c 52%, #303338 64%, #090a0d 75%, #111217);
+  box-shadow: 0 0 0 1px #ffffff26, 0 0 40px #0009;
+  animation: spin 12s linear infinite;
+}
+@media (max-height: 700px) {
+  .playing-stage section > .mb-8 { margin-bottom: 1.25rem; }
+  .playing-stage h1 { font-size: 2rem; }
+}
+button:focus-visible, select:focus-visible { outline: 2px solid #67e8f9; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  .library-page *, .playlist-page *, .queue-panel, .queue-panel *,
+  .playing-stage, .playing-stage *, .lumi-desktop-player-slot * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+.lumi-desktop-main[hidden] { display: none; }
+
+.playlist-toolbar, .playlist-toolbar *, #song-sort * {
+  -webkit-app-region: no-drag;
+}
+#song-sort {
+  right: anchor(right);
+  top: calc(anchor(bottom) + 6px);
+  position-try-fallbacks: flip-block;
 }

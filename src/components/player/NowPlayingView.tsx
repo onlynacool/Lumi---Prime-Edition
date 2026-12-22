@@ -1,13 +1,13 @@
-import { ChevronDown, ListMusic, Music, Pause, Play, Repeat, Shuffle, SkipBack, SkipForward } from 'lucide-react';
+import { ChevronDown, Disc3, ListMusic, Pause, Play, Repeat, Shuffle, SkipBack, SkipForward } from 'lucide-react';
 import type { LumiSong } from '../../types';
-import type { Playlist } from '../../types';
 import ArtThumb from '../artwork/ArtThumb';
 import { formatTime } from '../../utils';
 
 type Props = {
-  isOpen: boolean;
+  nextSong: LumiSong | null;
   song: LumiSong | null;
-  playlist: Playlist | null;
+  position: number;
+  total: number;
   currentCover: string | null;
   defaultArts: string[];
   isVinylMode: boolean;
@@ -16,7 +16,6 @@ type Props = {
   duration: number;
   shuffleMode: boolean;
   repeatMode: number;
-  queueLength: number;
   brandBg: string;
   brandText: string;
   onClose: () => void;
@@ -31,9 +30,10 @@ type Props = {
 };
 
 export default function NowPlayingView({
-  isOpen,
+  nextSong,
   song: currentPlayingSong,
-  playlist: currentPlaylist,
+  position,
+  total,
   currentCover,
   defaultArts,
   isVinylMode,
@@ -42,7 +42,6 @@ export default function NowPlayingView({
   duration,
   shuffleMode,
   repeatMode,
-  queueLength,
   brandBg,
   brandText,
   onClose,
@@ -55,16 +54,12 @@ export default function NowPlayingView({
   onToggleRepeat,
   onSeek,
 }: Props) {
-  const queue = { length: queueLength };
-  const isFullScreen = isOpen;
-
+  const percent = duration ? Math.min(100, progress / duration * 100) : 0;
   return (
-<div className={`fixed inset-0 bg-[#050505] z-50 transition-transform duration-500 ease-[cubic-bezier(0.23,1,0.32,1)] ${isFullScreen ? 'translate-y-0' : 'translate-y-full'}`}>
-        <div className={`absolute -top-40 left-1/2 -translate-x-1/2 w-[70vw] h-[70vw] max-w-[900px] max-h-[900px] opacity-[0.08] pointer-events-none ${brandBg} blur-[160px] rounded-full`} />
-
+      <div className="playing-stage fixed inset-0 z-50">
         {currentPlayingSong && (
           <div className="relative z-10 h-full min-h-0 flex flex-col">
-            <header className="h-20 shrink-0 px-7 lg:px-10 flex items-center border-b border-white/5 bg-black/20 backdrop-blur-xl">
+            <header className="h-16 shrink-0 px-7 lg:px-10 flex items-center border-b border-white/5 bg-black/20">
               <button
                 onClick={onClose}
                 className="w-10 h-10 rounded-full border border-white/10 bg-white/[0.03] text-zinc-400 hover:text-white hover:bg-white/[0.07] flex items-center justify-center transition-all"
@@ -74,9 +69,9 @@ export default function NowPlayingView({
               </button>
 
               <div className="flex-1 min-w-0 text-center px-6">
-                <p className="text-[10px] uppercase tracking-[0.28em] text-zinc-600 font-black">Now Playing</p>
+                <p className="text-[10px] uppercase tracking-[0.28em] text-zinc-400 font-black">Now Playing</p>
                 <p className="text-xs font-bold text-zinc-300 truncate mt-1">
-                  {currentPlaylist?.name || currentPlayingSong.album || 'Lumi'}
+                  Track {position} of {total}
                 </p>
               </div>
 
@@ -91,26 +86,19 @@ export default function NowPlayingView({
                 <button
                   onClick={onToggleVinyl}
                   className={`w-10 h-10 rounded-full border flex items-center justify-center transition-all ${isVinylMode ? 'border-cyan-500/30 bg-cyan-500/10 text-cyan-400' : 'border-white/10 bg-white/[0.03] text-zinc-400 hover:text-white hover:bg-white/[0.07]'}`}
-                  title="Toggle vinyl mode"
+                  aria-pressed={isVinylMode} title="Toggle vinyl mode"
                 >
-                  <Music size={20} />
+                  <Disc3 size={20} />
                 </button>
               </div>
             </header>
 
             <main className="flex-1 min-h-0 overflow-y-auto">
-              <div className="min-h-full max-w-[1500px] mx-auto px-8 lg:px-14 xl:px-20 py-8 lg:py-10 grid grid-cols-[minmax(320px,0.9fr)_minmax(420px,1.1fr)] gap-10 xl:gap-20 items-center">
+              <div className="min-h-full max-w-[1500px] mx-auto px-8 lg:px-14 xl:px-20 py-6 grid grid-cols-[minmax(320px,0.9fr)_minmax(420px,1.1fr)] gap-10 xl:gap-20 items-center">
                 <section className="min-w-0 flex items-center justify-center">
                   {isVinylMode ? (
-                    <div className="relative w-full max-w-[620px] aspect-square flex items-center justify-center">
-                      <div className={`w-[88%] h-[88%] rounded-full bg-zinc-950 shadow-[0_35px_100px_rgba(0,0,0,0.75)] flex items-center justify-center border-[12px] border-[#111] relative overflow-hidden ${isPlaying ? 'animate-spin-slow' : ''}`}>
-                        {[...Array(10)].map((_, i) => (
-                          <div
-                            key={i}
-                            className="absolute inset-0 rounded-full border border-white/5 opacity-[0.035]"
-                            style={{ margin: `${i * 11}px` }}
-                          />
-                        ))}
+                    <div className="relative w-full max-w-[min(620px,72vh)] aspect-square flex items-center justify-center">
+                      <div className="vinyl-disc" style={{ animationPlayState: isPlaying ? 'running' : 'paused' }}>
                         <div className="w-[42%] h-[42%] rounded-full overflow-hidden border-8 border-[#080808] bg-zinc-900 relative z-10">
                           <ArtThumb
                             cover={currentPlayingSong.cover || currentCover}
@@ -224,7 +212,7 @@ export default function NowPlayingView({
                      </div>
                     </div>
                   ) : (
-                    <div className="relative w-full max-w-[620px] aspect-square rounded-[28px] overflow-hidden bg-zinc-900 border border-white/10 shadow-[0_40px_120px_rgba(0,0,0,0.65)] group">
+                    <div key={currentPlayingSong.id} className="cover-reveal relative w-full max-w-[min(620px,72vh)] aspect-square rounded-[28px] overflow-hidden bg-zinc-900 border border-white/10 shadow-[0_40px_120px_rgba(0,0,0,0.65)] group">
                       <ArtThumb
                         cover={currentPlayingSong.cover || currentCover}
                         songId={currentPlayingSong.id}
@@ -237,18 +225,18 @@ export default function NowPlayingView({
                 </section>
 
                 <section className="min-w-0 w-full max-w-[720px] justify-self-center lg:justify-self-start">
-                  <div className="mb-8">
+                  <div className="mb-6">
                     <p className={`text-xs uppercase tracking-[0.24em] font-black ${brandText} mb-3`}>
-                      {currentPlayingSong.isRemote ? 'Cloud stream' : 'Local playback'}
+                      {currentPlayingSong.isRemote ? 'Cloud stream' : 'Local playback'} &middot; {currentPlayingSong.format || 'Audio'}
                     </p>
-                    <h1 className="text-4xl xl:text-6xl font-black tracking-[-0.035em] leading-[1.02] text-white break-words">
+                    <h1 className="line-clamp-2 text-4xl xl:text-5xl font-black tracking-[-0.035em] leading-[1.02] text-white break-words">
                       {currentPlayingSong.title}
                     </h1>
                     <p className="text-lg xl:text-xl font-bold text-zinc-400 mt-4 truncate">
                       {currentPlayingSong.artist || 'Unknown Artist'}
                     </p>
                     {currentPlayingSong.album && (
-                      <p className="text-sm text-zinc-600 font-semibold mt-2 truncate">
+                      <p className="text-sm text-zinc-400 font-semibold mt-2 truncate">
                         {currentPlayingSong.album}
                       </p>
                     )}
@@ -262,10 +250,11 @@ export default function NowPlayingView({
                       value={Math.min(progress, duration || 100)}
                       onChange={onSeek}
                       onClick={(e) => e.stopPropagation()}
-                      className="w-full h-2 bg-zinc-800 rounded-full appearance-none cursor-pointer accent-cyan-400"
+                      className="block w-full h-1.5 rounded-full appearance-none cursor-pointer accent-cyan-300"
+                      style={{background: `linear-gradient(to right,#22d3ee, #a5f3fc ${percent}%, #293139 ${percent}%)`}}
                       aria-label="Seek through song"
                     />
-                    <div className="flex justify-between mt-3 text-[11px] text-zinc-500 font-black tracking-[0.12em]">
+                    <div className="flex justify-between mt-3 text-xs tabular-nums text-zinc-300 font-black tracking-[0.12em]">
                       <span>{formatTime(progress)}</span>
                       <span>-{formatTime(Math.max(0, duration - progress))}</span>
                     </div>
@@ -275,7 +264,7 @@ export default function NowPlayingView({
                     <button
                       onClick={onToggleShuffle}
                       className={`w-11 h-11 rounded-full flex items-center justify-center transition-all ${shuffleMode ? 'bg-cyan-500/10 text-cyan-400' : 'text-zinc-500 hover:text-white hover:bg-white/5'}`}
-                      title="Shuffle"
+                      aria-pressed={shuffleMode} title="Shuffle"
                     >
                       <Shuffle size={21} />
                     </button>
@@ -309,7 +298,7 @@ export default function NowPlayingView({
                     <button
                       onClick={onToggleRepeat}
                       className={`w-11 h-11 rounded-full flex items-center justify-center transition-all relative ${repeatMode > 0 ? 'bg-cyan-500/10 text-cyan-400' : 'text-zinc-500 hover:text-white hover:bg-white/5'}`}
-                      title="Repeat"
+                      title={repeatMode === 1 ? 'Repeat one' : repeatMode === 2 ? 'Repeat all' : 'Repeat off'}
                     >
                       <Repeat size={21} />
                       {repeatMode === 1 && (
@@ -320,27 +309,14 @@ export default function NowPlayingView({
                     </button>
                   </div>
 
-                  <div className="grid grid-cols-3 gap-3">
-                    <div className="rounded-2xl border border-white/5 bg-white/[0.025] px-4 py-3">
-                      <p className="text-[9px] uppercase tracking-[0.18em] text-zinc-600 font-black">Format</p>
-                      <p className="text-sm text-zinc-300 font-bold mt-1 uppercase truncate">{currentPlayingSong.format || 'Audio'}</p>
-                    </div>
-                    <div className="rounded-2xl border border-white/5 bg-white/[0.025] px-4 py-3">
-                      <p className="text-[9px] uppercase tracking-[0.18em] text-zinc-600 font-black">Repeat</p>
-                      <p className="text-sm text-zinc-300 font-bold mt-1 truncate">
-                        {repeatMode === 1 ? 'One' : repeatMode === 2 ? 'All' : 'Off'}
-                      </p>
-                    </div>
-                    <button
-                      onClick={onOpenQueue}
-                      className="text-left rounded-2xl border border-white/5 bg-white/[0.025] hover:bg-white/[0.06] px-4 py-3 transition-colors"
-                    >
-                      <p className="text-[9px] uppercase tracking-[0.18em] text-zinc-600 font-black">Up next</p>
-                      <p className="text-sm text-zinc-300 font-bold mt-1 truncate">
-                        {queue.length > 0 ? `${queue.length} tracks` : 'Queue'}
-                      </p>
-                    </button>
-                  </div>
+                  <button onClick={onOpenQueue} title="Open queue" className="flex w-full items-center gap-4 rounded-2xl border border-white/10 bg-white/[0.035] p-3 text-left hover:bg-white/[0.07]">
+                    {nextSong && <ArtThumb cover={nextSong.cover} songId={nextSong.id} defaultArts={defaultArts} className="h-12 w-12 rounded-lg" />}
+                    <span className="min-w-0 flex-1">
+                      <span className="section-label text-cyan-300">{repeatMode === 1 ? 'On repeat' : nextSong ? 'Up next' : 'End of queue'}</span>
+                      <span className="block truncate text-sm font-semibold">{nextSong ? [nextSong.title, nextSong.artist].filter(Boolean).join(' \u00b7 ') : 'View queue'}</span>
+                    </span>
+                    <ListMusic size={20} className="mr-2 text-zinc-300" />
+                  </button>
                 </section>
               </div>
             </main>

@@ -1,4 +1,6 @@
-import { ChevronLeft, Cloud, Edit2, Image as ImageIcon, Music, Play, Search, Shuffle, X } from 'lucide-react';
+import { memo, useMemo, useRef } from 'react';
+import { formatTime } from '../utils';
+import { Check, ChevronDown, ChevronLeft, Cloud, Edit2, Image as ImageIcon, Music, Play, RefreshCw, Search, Shuffle, X } from 'lucide-react';
 import type { LumiSong } from '../types';
 import type { Playlist } from '../types';
 import ArtThumb from '../components/artwork/ArtThumb';
@@ -8,9 +10,17 @@ export type SongSortOrder = {
   direction: 'asc' | 'desc';
 };
 
+const sortOptions = [
+  { field: 'name', direction: 'asc', label: 'A-Z' },
+  { field: 'name', direction: 'desc', label: 'Z-A' },
+  { field: 'date', direction: 'desc', label: 'Newest' },
+  { field: 'date', direction: 'asc', label: 'Oldest' },
+] as const;
+
 type Props = {
   playlist: Playlist;
-  playlistScroll: number;
+  editCover: string | null;
+  refreshing: boolean;
   sortedSongs: LumiSong[];
   searchedSongs: LumiSong[];
   currentPlayingSong: LumiSong | null;
@@ -23,8 +33,7 @@ type Props = {
   brandText: string;
   brandBg: string;
   onBack: () => void;
-  onRefresh: () => void;
-  onScroll: (scrollTop: number) => void;
+  onRefresh: (playlist: Playlist) => void;
   onStartEditing: () => void;
   onEditNameChange: (value: string) => void;
   onCoverUpload: (event: React.ChangeEvent<HTMLInputElement>) => void;
@@ -36,9 +45,10 @@ type Props = {
   onSortChange: (sortOrder: SongSortOrder) => void;
 };
 
-export default function PlaylistView({
+function PlaylistView({
   playlist,
-  playlistScroll,
+  editCover,
+  refreshing,
   sortedSongs,
   searchedSongs,
   currentPlayingSong,
@@ -52,7 +62,6 @@ export default function PlaylistView({
   brandBg,
   onBack,
   onRefresh,
-  onScroll,
   onStartEditing,
   onEditNameChange,
   onCoverUpload,
@@ -63,31 +72,52 @@ export default function PlaylistView({
   onSearchChange,
   onSortChange,
 }: Props) {
+  const search = useRef<HTMLInputElement>(null);
+  const menu = useRef<HTMLDivElement>(null);
+  const tracks = useRef<HTMLDivElement>(null);
+  const toolbar = useRef<HTMLDivElement>(null);
+  const selected = sortOptions.find(option =>
+    option.field === sortOrder.field && option.direction === sortOrder.direction
+  );
+
+  function showFirstResult() {
+    const bar = toolbar.current;
+    const list = tracks.current;
+    if (!bar || !list || !bar.parentElement) return;
+    const overlap = bar.getBoundingClientRect().bottom - list.getBoundingClientRect().top;
+    if (overlap > 0) bar.parentElement.scrollTop -= overlap;
+  }
+
+  const { positions, total } = useMemo(() => {
+    const positions = new Map<string, number>();
+    let total = 0;
+    sortedSongs.forEach((song, index) => {
+      positions.set(song.id, index);
+      total += song.durationMs || 0;
+    });
+    return { positions, total };
+  }, [sortedSongs]);
+
+  const minutes = Math.max(1, Math.round(total / 60000));
+  const lengthLabel = minutes >= 60
+    ? `${Math.floor(minutes / 60)} hr ${minutes % 60} min`
+    : `${minutes} min`;
+
   return (
-    <div className="relative flex h-full flex-col overflow-hidden animate-in slide-in-from-right duration-300">
-      <div className={`sticky top-0 z-30 transition-all duration-300 px-6 pt-4 pb-4 flex items-center gap-3 ${
-        playlistScroll > 150
-            ? "bg-zinc-950/90 backdrop-blur-xl" // Removed border-b for seamless stacking
-            : "bg-transparent"
-      }`}>
-        <button onClick={onBack} className="p-2 -ml-2 text-zinc-400 hover:text-white transition-colors flex-shrink-0" title="Back to Library">
-          <ChevronLeft size={28} />
+    <div className="playlist-page flex h-full flex-col overflow-hidden">
+      <div className="flex items-center justify-between px-6 py-3">
+        <button onClick={onBack} className="flex items-center gap-2 py-1.5 text-sm font-semibold text-zinc-300 hover:text-cyan-300">
+          <ChevronLeft size={19} /> Library
         </button>
-        <h2 className={`font-black truncate transition-all duration-300 flex-1 text-center ${playlistScroll > 150 ? 'opacity-100 translate-y-0 text-lg' : 'opacity-0 -translate-y-4 text-base'}`}>
-          {playlist.name}
-        </h2>
-        <button onClick={onRefresh} className="ml-auto text-[10px] font-bold text-zinc-400 border border-zinc-800 bg-zinc-900/50 rounded-full px-4 py-1.5 hover:bg-zinc-800 transition-colors flex-shrink-0">
-          Refresh
+        <button disabled={refreshing} onClick={() => onRefresh(playlist)} className="flex items-center gap-2 rounded-full border border-white/10 px-4 py-2 text-xs font-semibold text-zinc-300 hover:bg-white/10">
+          <RefreshCw size={14} className={refreshing ? 'animate-spin' : ''} />
+          {refreshing ? 'Refreshing...' : 'Refresh'}
         </button>
       </div>
-
-      <div onScroll={(e) => onScroll(e.currentTarget.scrollTop)} className="flex-1 overflow-y-auto scroll-smooth touch-pan-y" style={{ WebkitOverflowScrolling: 'touch' }}>
-        <div className="relative w-full pt-28 px-6 pb-8 flex flex-col items-center overflow-hidden">
-          <div className={`absolute top-0 left-1/2 -translate-x-1/2 w-full h-full opacity-20 pointer-events-none transition-opacity duration-500 ${brandBg} blur-[100px] rounded-full`} style={{ opacity: Math.max(0, 0.2 - playlistScroll / 1000) }} />
-
-          <div className="transition-all duration-300 ease-out flex flex-col items-center w-full" style={{ opacity: Math.max(0, 1 - playlistScroll / 250), transform: `scale(${Math.max(0.7, 1 - playlistScroll / 1000)}) translateY(${playlistScroll * 0.2}px)` }}>
-            <div className="w-48 h-48 md:w-64 md:h-64 rounded-2xl overflow-hidden bg-zinc-800 shadow-[0_20px_50px_rgba(0,0,0,0.5)] flex items-center justify-center relative group border border-white/10 mb-8">
-              <ArtThumb cover={playlist.cover} songId={playlist.id} defaultArts={defaultArts} />
+      <div className="flex-1 overflow-y-auto">
+        <div className="flex items-center gap-7 px-7 pt-2 pb-6">
+          <div className="relative h-36 w-36 shrink-0 overflow-hidden rounded-2xl border border-white/10 bg-zinc-900 shadow-xl xl:h-44 xl:w-44">
+              <ArtThumb cover={isEditing ? editCover : playlist.cover} songId={playlist.id} defaultArts={defaultArts} />
               {isEditing && (
                 <label className="absolute inset-0 bg-black/60 flex flex-col items-center justify-center gap-2 cursor-pointer opacity-100">
                   <ImageIcon size={28} />
@@ -97,77 +127,97 @@ export default function PlaylistView({
               )}
             </div>
 
-            <div className="text-center w-full px-4">
+            <div className="min-w-0 flex-1">
+              <p className="section-label mb-2 text-cyan-300">{playlist.type === 'drive' ? 'Google Drive' : 'Local'} playlist</p>
               {isEditing ? (
-                <div className="flex flex-col gap-3 max-w-md mx-auto">
+                <div className="flex flex-col gap-3 max-w-md">
                   <input value={editName} onChange={e => onEditNameChange(e.target.value)} className="bg-zinc-800 text-2xl font-black rounded-md px-3 py-2 outline-none border border-zinc-700 text-center" />
-                  <div className="flex gap-2 justify-center">
+                  <div className="flex gap-2">
                     <button onClick={onSaveEdits} className={`${brandBg} text-black px-5 py-2 rounded-full font-bold text-sm shadow-lg`}>Save</button>
                     <button onClick={onCancelEdits} className="bg-zinc-800 border border-zinc-700 px-5 py-2 rounded-full font-bold text-sm">Cancel</button>
                   </div>
                 </div>
               ) : (
-                <h1 onClick={onStartEditing} className="text-4xl md:text-6xl font-black mb-3 cursor-pointer hover:underline truncate inline-flex items-center gap-3 group">
-                  {playlist.name}
-                  <Edit2 size={20} className="text-zinc-500 opacity-0 group-hover:opacity-100 transition-opacity" />
+                <h1>
+                  <button onClick={onStartEditing} title="Edit playlist" className="flex max-w-full items-center gap-4 text-4xl xl:text-5xl font-black tracking-tight hover:text-cyan-100">
+                    <span className="truncate pb-1">{playlist.name}</span>
+                    <Edit2 size={17} className="shrink-0 text-zinc-400" />
+                  </button>
                 </h1>
               )}
-              <p className="text-zinc-400 text-sm font-bold tracking-wide uppercase opacity-60">
-                {sortedSongs.length} songs · {playlist.type === 'drive' ? 'Cloud' : 'Local'}
+              <p className="mt-2 text-sm text-zinc-300">
+                {sortedSongs.length} {sortedSongs.length === 1 ? 'song' : 'songs'}
+                {total > 0 && <> &middot; {lengthLabel}</>}
               </p>
-            </div>
           </div>
         </div>
-
-        {/* Updated top-0 to connect seamlessly with Header 1 and added border-t for separator */}
-        <div className={`sticky top-0 z-20 px-6 py-4 flex items-center gap-4 transition-all duration-300 ${
-            playlistScroll > 320 
-              ? 'bg-zinc-950/90 backdrop-blur-xl border-t border-white/10 border-b border-white/5 shadow-2xl' 
-              : 'bg-transparent border-t border-transparent border-b border-transparent'
-          }`}>
-          <button onClick={() => sortedSongs.length > 0 && onPlaySong(sortedSongs, 0)} className={`w-14 h-14 ${brandBg} rounded-full flex items-center justify-center hover:scale-105 transition-transform shadow-xl active:scale-95`}>
-            <Play size={30} className="text-black ml-1" fill="currentColor" />
+        <div ref={toolbar} className="playlist-toolbar sticky top-0 z-20 flex items-center gap-3 border-y border-white/5 bg-[#0b1014] px-6 py-3">
+          <button title="Play playlist" disabled={!sortedSongs.length} onClick={() => onPlaySong(sortedSongs, 0)} className={`w-11 h-11 ${brandBg} rounded-full flex items-center justify-center hover:scale-105 transition-transform shadow-xl active:scale-95`}>
+            <Play size={21} className="text-black ml-1" fill="currentColor" />
           </button>
-          <button onClick={onShufflePlay} className="w-11 h-11 bg-zinc-900 border border-zinc-800 rounded-full flex items-center justify-center hover:bg-zinc-800 transition-colors shadow-lg active:scale-95">
+          <button title="Shuffle playlist" disabled={!sortedSongs.length} onClick={onShufflePlay} className="w-11 h-11 bg-zinc-900 border border-zinc-800 rounded-full flex items-center justify-center hover:bg-zinc-800 transition-colors shadow-lg active:scale-95">
             <Shuffle size={22} className={brandText} />
           </button>
 
-          <div className="relative w-[320px] max-w-[32vw]">
-            <Search size={17} className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-600 pointer-events-none"/>
-            <input type="text" value={playlistSearch} onChange={(e) => onSearchChange(e.target.value)} placeholder="Search songs..." spellCheck={false} className="w-full h-11 pl-11 pr-10 rounded-full bg-[#101010] border border-white/10 text-sm font-semibold text-zinc-200 placeholder:text-zinc-600 outline-none transition-all focus:border-cyan-500/40 focus:bg-[#131313] focus:ring-2 focus:ring-cyan-500/5" />
+          <div className="flex h-11 w-[340px] min-w-0 items-center rounded-full border border-white/10 bg-[#101419] focus-within:border-cyan-400">
+            <button type="button" aria-label="Focus song search" onClick={() => search.current?.focus()}
+              className="grid h-full w-11 shrink-0 place-items-center text-zinc-400 hover:text-cyan-300">
+              <Search size={17} />
+            </button>
+            <input ref={search} value={playlistSearch} aria-label="Search songs"
+              onChange={event => { showFirstResult(); onSearchChange(event.target.value); }}
+              placeholder="Search songs, artists or albums" spellCheck={false}
+              className="h-full min-w-0 flex-1 rounded-r-full bg-transparent pr-2 text-sm text-white outline-none placeholder:text-zinc-400" />
             {playlistSearch && (
-              <button type="button" onClick={() => onSearchChange('')} className="absolute right-3 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full flex items-center justify-center text-zinc-600 hover:text-white hover:bg-white/5 transition-all" title="Clear search">
-                <X size={15} />
+              <button type="button" title="Clear search"
+                onClick={() => { showFirstResult(); onSearchChange(''); search.current?.focus(); }}
+                className="grid h-full w-10 place-items-center text-zinc-400 hover:text-white">
+                <X size={16} />
               </button>
             )}
           </div>
 
-          <div className="ml-auto">
-            <select
-              value={`${sortOrder.field}-${sortOrder.direction}`}
-              onChange={(e) => {
-                const [field, direction] = e.target.value.split('-') as [SongSortOrder['field'], SongSortOrder['direction']];
-                onSortChange({ field, direction });
-              }}
-              className="bg-zinc-900/80 border border-zinc-800 text-[10px] font-black tracking-tighter uppercase text-zinc-400 rounded-full px-4 py-2 outline-none focus:border-cyan-500/50 transition-colors"
-            >
-              <option value="name-asc">A-Z</option>
-              <option value="name-desc">Z-A</option>
-              <option value="date-desc">Newest</option>
-              <option value="date-asc">Oldest</option>
-            </select>
+          <div className="ml-auto flex shrink-0 items-center gap-4"
+            onKeyDown={event => {
+              if (event.code === 'Space' || (event.key === 'Escape' && menu.current?.matches(':popover-open'))) {
+                event.stopPropagation();
+              }
+            }}>
+            <span className="max-w-[18vw] truncate text-xs text-zinc-400">
+              {playlistSearch ? searchedSongs.length + ' results' : playlist.name}
+            </span>
+            <button {...{ popovertarget: 'song-sort' }} aria-label="Sort songs"
+              className="flex h-11 w-28 items-center justify-between rounded-full border border-white/10 bg-zinc-900 px-4 text-sm hover:border-cyan-400">
+              {selected?.label} <ChevronDown size={16} />
+            </button>
+            <div ref={menu} id="song-sort" {...{ popover: 'auto' }} role="group" aria-label="Song order"
+              className="fixed inset-auto m-0 w-40 rounded-xl border border-white/10 bg-[#111820] p-1.5 text-white shadow-xl">
+              {sortOptions.map(option => (
+                <button key={option.label} aria-pressed={selected === option}
+                  className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-sm hover:bg-white/10 aria-pressed:text-cyan-300"
+                  onClick={() => {
+                    menu.current?.hidePopover();
+                    showFirstResult();
+                    onSortChange(option);
+                  }}>
+                  {option.label}
+                  {selected === option && <Check size={15} />}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
 
-        <div className="px-4 pt-2 pb-40 space-y-1 relative z-10">
+        <div ref={tracks} className="px-4 pt-2 pb-6 relative z-10">
           {searchedSongs.map((song) => {
             const isCurrent = currentPlayingSong?.id === song.id;
-            const songIndex = sortedSongs.findIndex(item => item.id === song.id);
+            const songIndex = positions.get(song.id)!;
 
             return (
-              <div key={song.id} onClick={() => onPlaySong(sortedSongs, songIndex)} className={`flex items-center gap-4 p-3 rounded-xl cursor-pointer hover:bg-white/5 transition-all group ${isCurrent ? 'bg-cyan-500/10' : ''}`}>
-                <div className="w-12 h-12 rounded-lg overflow-hidden flex-shrink-0 bg-zinc-800 border border-white/5 relative">
-                  <ArtThumb cover={song.cover} songId={song.id} defaultArts={defaultArts} />
+              <button key={song.id} onClick={() => onPlaySong(sortedSongs, songIndex)} className={`track-row flex w-full items-center gap-4 p-2.5 text-left rounded-xl hover:bg-white/5 transition-colors group ${isCurrent ? 'bg-cyan-500/10' : ''}`}>
+                <span className="w-8 text-center text-xs tabular-nums text-zinc-400">{songIndex + 1}</span>
+                <div className="w-11 h-11 rounded-lg overflow-hidden flex-shrink-0 bg-zinc-800 border border-white/5 relative">
+                  <ArtThumb inList cover={song.cover} songId={song.id} defaultArts={defaultArts} />
                   {isCurrent && isPlaying && (
                     <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
                       <div className="flex gap-0.5 items-end h-4">
@@ -181,12 +231,13 @@ export default function PlaylistView({
 
                 <div className="truncate flex-1">
                   <p className={`font-bold truncate text-sm ${isCurrent ? brandText : 'text-zinc-100'}`}>{song.title}</p>
-                  <p className="text-xs text-zinc-500 font-medium truncate">{song.artist || 'Unknown Artist'}</p>
+                  <p className="text-xs text-zinc-400 font-medium truncate">{song.artist || 'Unknown Artist'}</p>
                 </div>
 
                 {song.isRemote && <Cloud size={14} className="text-zinc-700 flex-shrink-0" />}
-                <span className="text-[10px] tracking-wider uppercase text-zinc-600 font-black">{song.format}</span>
-              </div>
+                <span className="text-[10px] tracking-wider uppercase text-zinc-400 font-bold">{song.format}</span>
+                <span className="w-14 text-right text-xs tabular-nums text-zinc-300">{song.durationMs ? formatTime(song.durationMs) : '\u2014'}</span>
+              </button>
             );
           })}
 
@@ -212,3 +263,4 @@ export default function PlaylistView({
     </div>
   );
 }
+export default memo(PlaylistView);
